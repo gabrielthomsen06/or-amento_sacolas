@@ -104,6 +104,31 @@
     assertEq(escapeHtml(null), '');
   });
 
+  // === SEED ===
+  test('seed: buildSeedData retorna 5 categorias com itens', () => {
+    const seed = buildSeedData();
+    assertTrue(seed.papers.length >= 2);
+    assertTrue(seed.sizes.length === 3);
+    assertTrue(seed.finishes.length === 3);
+    assertTrue(seed.printingOptions.length === 4);
+    assertEq(seed.dies, []);
+  });
+
+  test('seed: cada item tem id único', () => {
+    const seed = buildSeedData();
+    const allIds = [...seed.papers, ...seed.sizes, ...seed.finishes, ...seed.printingOptions]
+      .map(x => x.id);
+    assertEq(allIds.length, new Set(allIds).size);
+  });
+
+  test('seed: papers têm grammages com gsm e pricePerSheet', () => {
+    const seed = buildSeedData();
+    const kraft = seed.papers.find(p => p.name === 'Kraft');
+    assertTrue(kraft.grammages.length === 2);
+    assertEq(kraft.grammages[0].gsm, 80);
+    assertTrue(kraft.grammages[0].pricePerSheet > 0);
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();

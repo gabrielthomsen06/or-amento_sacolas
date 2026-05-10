@@ -26,6 +26,57 @@ function saveJSON(key, value) {
 }
 
 // ============================================================
+// === SEED ===
+// ============================================================
+function buildSeedData() {
+  return {
+    papers: [
+      { id: createId(), name: 'Kraft', grammages: [
+        { gsm: 80, pricePerSheet: 0.45 },
+        { gsm: 120, pricePerSheet: 0.65 }
+      ]},
+      { id: createId(), name: 'Couché', grammages: [
+        { gsm: 150, pricePerSheet: 0.85 }
+      ]}
+    ],
+    sizes: [
+      { id: createId(), name: 'Pequena 18×22', width: 18, height: 22, gusset: 8, sheetsPerBag: 1 },
+      { id: createId(), name: 'Média 24×31', width: 24, height: 31, gusset: 10, sheetsPerBag: 1 },
+      { id: createId(), name: 'Grande 32×40', width: 32, height: 40, gusset: 12, sheetsPerBag: 1 }
+    ],
+    finishes: [
+      { id: createId(), name: 'Sem acabamento', priceMode: 'perBag', price: 0 },
+      { id: createId(), name: 'Laminação fosca', priceMode: 'perM2', price: 8.0 },
+      { id: createId(), name: 'Alça de fita', priceMode: 'perBag', price: 0.40 }
+    ],
+    printingOptions: [
+      { id: createId(), name: '1 cor', pricePerBag: 0.45 },
+      { id: createId(), name: '2 cores', pricePerBag: 0.85 },
+      { id: createId(), name: '4 cores', pricePerBag: 1.35 },
+      { id: createId(), name: 'Colorida digital', pricePerBag: 1.80 }
+    ],
+    dies: []
+  };
+}
+
+function seedIfEmpty() {
+  const seedKeys = ['papers', 'sizes', 'finishes', 'printingOptions', 'dies'];
+  const allEmpty = seedKeys.every(k => {
+    const v = loadJSON(STORAGE_KEYS[k], null);
+    return v === null;
+  });
+  if (!allEmpty) return false;
+
+  const seed = buildSeedData();
+  saveJSON(STORAGE_KEYS.papers, seed.papers);
+  saveJSON(STORAGE_KEYS.sizes, seed.sizes);
+  saveJSON(STORAGE_KEYS.finishes, seed.finishes);
+  saveJSON(STORAGE_KEYS.printingOptions, seed.printingOptions);
+  saveJSON(STORAGE_KEYS.dies, seed.dies);
+  return true;
+}
+
+// ============================================================
 // === UTILS ===
 // ============================================================
 function createId() {
