@@ -6,7 +6,7 @@
       fn();
       results.push({ name, pass: true });
     } catch (e) {
-      results.push({ name, pass: false, error: e.message });
+      results.push({ name, pass: false, error: (e && e.message) || String(e) });
       console.error(`[FAIL] ${name}`, e);
     }
   }
