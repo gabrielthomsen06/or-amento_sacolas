@@ -119,6 +119,20 @@ function calcDieCost(die, leadId, quantity) {
   return { cost, additionalDiesNeeded };
 }
 
+function applyManualAdjustment(price, adjustment) {
+  if (!adjustment || adjustment.type === 'none') return price;
+  if (adjustment.type === 'round') {
+    return Math.round(price / adjustment.value) * adjustment.value;
+  }
+  if (adjustment.type === 'absolute') {
+    return adjustment.value;
+  }
+  if (adjustment.type === 'percent') {
+    return price * (1 + adjustment.value / 100);
+  }
+  return price;
+}
+
 // ============================================================
 // === UTILS ===
 // ============================================================

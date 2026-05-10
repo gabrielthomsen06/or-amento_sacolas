@@ -215,6 +215,30 @@
     assertEq(r.additionalDiesNeeded, 1);
   });
 
+  test('pricing: manualAdjustment none é no-op', () => {
+    assertClose(applyManualAdjustment(6.37, { type: 'none', value: 0 }), 6.37);
+  });
+
+  test('pricing: manualAdjustment round arredonda pra múltiplo do value', () => {
+    assertClose(applyManualAdjustment(6.37, { type: 'round', value: 0.10 }), 6.40);
+    assertClose(applyManualAdjustment(6.37, { type: 'round', value: 0.50 }), 6.50);
+    assertClose(applyManualAdjustment(6.37, { type: 'round', value: 1.00 }), 6.00);
+  });
+
+  test('pricing: manualAdjustment absolute substitui valor', () => {
+    assertClose(applyManualAdjustment(6.37, { type: 'absolute', value: 5.00 }), 5.00);
+  });
+
+  test('pricing: manualAdjustment percent aplica markup adicional', () => {
+    assertClose(applyManualAdjustment(10, { type: 'percent', value: 15 }), 11.50);
+    assertClose(applyManualAdjustment(10, { type: 'percent', value: -10 }), 9.00);
+  });
+
+  test('pricing: manualAdjustment null/undefined é no-op', () => {
+    assertClose(applyManualAdjustment(7.50, null), 7.50);
+    assertClose(applyManualAdjustment(7.50, undefined), 7.50);
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();
