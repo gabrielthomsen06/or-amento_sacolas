@@ -133,6 +133,62 @@ function applyManualAdjustment(price, adjustment) {
   return price;
 }
 
+function calculateQuote(quote, catalog) {
+  const items = quote.items.map(item => {
+    const paper = catalog.papers.find(p => p.id === item.paperId);
+    const size = catalog.sizes.find(s => s.id === item.sizeId);
+    const printing = catalog.printingOptions.find(po => po.id === item.printingOptionId);
+    const die = catalog.dies.find(d => d.id === item.dieId);
+
+    if (!paper || !size || !printing || !die) {
+      return {
+        ...item,
+        breakdown: {
+          paper: 0, printing: 0, finishes: 0, dieAmortized: 0,
+          additionalDiesNeeded: 0, setup: 0, costTotal: 0,
+          marginPct: quote.marginPct, sellPriceUnit: 0, sellPriceTotal: 0,
+          error: 'Catálogo incompleto: item sem referência válida'
+        }
+      };
+    }
+
+    const paperCost = calcPaperCost(paper, item.gsm, size, item.quantity);
+    const printingCost = calcPrintingCost(printing, item.quantity);
+    const finishesCost = (item.finishIds || []).reduce((sum, fid) => {
+      const f = catalog.finishes.find(x => x.id === fid);
+      return f ? sum + calcFinishCost(f, size, item.quantity) : sum;
+    }, 0);
+    const dieResult = calcDieCost(die, quote.leadId, item.quantity);
+
+    const costTotal = paperCost + printingCost + finishesCost + dieResult.cost;
+    const setupShare = (quote.setupFee || 0);
+    const costPerBag = costTotal / item.quantity;
+    const costPerBagWithSetup = costPerBag + (setupShare / item.quantity);
+    let sellPriceUnit = costPerBagWithSetup * (1 + (quote.marginPct || 0) / 100);
+    sellPriceUnit = applyManualAdjustment(sellPriceUnit, quote.manualAdjustment);
+    const sellPriceTotal = sellPriceUnit * item.quantity;
+
+    return {
+      ...item,
+      breakdown: {
+        paper: paperCost,
+        printing: printingCost,
+        finishes: finishesCost,
+        dieAmortized: dieResult.cost,
+        additionalDiesNeeded: dieResult.additionalDiesNeeded,
+        setup: setupShare,
+        costTotal,
+        marginPct: quote.marginPct || 0,
+        sellPriceUnit,
+        sellPriceTotal
+      }
+    };
+  });
+
+  const grandTotal = items.reduce((s, i) => s + i.breakdown.sellPriceTotal, 0);
+  return { items, grandTotal };
+}
+
 // ============================================================
 // === UTILS ===
 // ============================================================

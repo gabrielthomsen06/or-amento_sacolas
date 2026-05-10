@@ -239,6 +239,73 @@
     assertClose(applyManualAdjustment(7.50, undefined), 7.50);
   });
 
+  test('pricing: calculateQuote agrega tudo num cenário simples', () => {
+    const catalog = {
+      papers: [{ id: 'p1', name: 'Kraft', grammages: [{ gsm: 80, pricePerSheet: 0.50 }] }],
+      sizes: [{ id: 's1', name: 'Média 24×31', width: 24, height: 31, sheetsPerBag: 1 }],
+      finishes: [{ id: 'f1', name: 'Laminação', priceMode: 'perM2', price: 8.00 }],
+      printingOptions: [{ id: 'pr1', name: '2 cores', pricePerBag: 0.85 }],
+      dies: [{ id: 'd1', name: 'Faca', ownership: 'company', manufactureCost: 800,
+              usefulLife: 10000, batidasUsed: 0 }]
+    };
+    const quote = {
+      leadId: 'lead-1',
+      items: [{
+        paperId: 'p1', gsm: 80, sizeId: 's1', dieId: 'd1',
+        printingOptionId: 'pr1', finishIds: ['f1'], quantity: 500
+      }],
+      setupFee: 120,
+      marginPct: 60,
+      manualAdjustment: { type: 'none', value: 0 }
+    };
+    const result = calculateQuote(quote, catalog);
+    assertClose(result.items[0].breakdown.paper, 250);
+    assertClose(result.items[0].breakdown.printing, 425);
+    assertClose(result.items[0].breakdown.finishes, 297.60);
+    assertClose(result.items[0].breakdown.dieAmortized, 0);
+    assertClose(result.items[0].breakdown.costTotal, 972.60);
+    assertClose(result.items[0].breakdown.sellPriceUnit, 3.4963, 0.001);
+    assertClose(result.grandTotal, 1748.16, 0.05);
+  });
+
+  test('pricing: calculateQuote aplica round no ajuste manual', () => {
+    const catalog = {
+      papers: [{ id: 'p1', grammages: [{ gsm: 80, pricePerSheet: 1 }] }],
+      sizes: [{ id: 's1', width: 10, height: 10, sheetsPerBag: 1 }],
+      finishes: [],
+      printingOptions: [{ id: 'pr1', pricePerBag: 1 }],
+      dies: [{ id: 'd1', ownership: 'company', manufactureCost: 0, usefulLife: 10000, batidasUsed: 0 }]
+    };
+    const quote = {
+      leadId: null,
+      items: [{ paperId: 'p1', gsm: 80, sizeId: 's1', dieId: 'd1',
+                printingOptionId: 'pr1', finishIds: [], quantity: 100 }],
+      setupFee: 0, marginPct: 0,
+      manualAdjustment: { type: 'round', value: 0.50 }
+    };
+    const result = calculateQuote(quote, catalog);
+    assertClose(result.items[0].breakdown.sellPriceUnit, 2.00);
+  });
+
+  test('pricing: calculateQuote com faca nova rateia no preço unitário', () => {
+    const catalog = {
+      papers: [{ id: 'p1', grammages: [{ gsm: 80, pricePerSheet: 0 }] }],
+      sizes: [{ id: 's1', width: 10, height: 10, sheetsPerBag: 1 }],
+      finishes: [],
+      printingOptions: [{ id: 'pr1', pricePerBag: 0 }],
+      dies: [{ id: 'd1', ownership: 'new', manufactureCost: 800, usefulLife: 10000, batidasUsed: 0 }]
+    };
+    const quote = {
+      leadId: 'lead-1',
+      items: [{ paperId: 'p1', gsm: 80, sizeId: 's1', dieId: 'd1',
+                printingOptionId: 'pr1', finishIds: [], quantity: 500 }],
+      setupFee: 0, marginPct: 0,
+      manualAdjustment: { type: 'none', value: 0 }
+    };
+    const result = calculateQuote(quote, catalog);
+    assertClose(result.items[0].breakdown.sellPriceUnit, 1.60);
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();
