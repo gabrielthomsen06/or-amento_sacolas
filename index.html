@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fênix CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Gráfica Fênix</p>
+        <h1>CRM de sacolas personalizadas</h1>
+      </div>
+      <div class="owner-badge">
+        <span>Dyego</span>
+        <strong>Vendas</strong>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Navegação principal">
+      <button class="tab-button active" data-view="crmView" type="button">Leads</button>
+      <button class="tab-button" data-view="quoteView" type="button">Orçamento</button>
+    </nav>
+
+    <main>
+      <section id="crmView" class="view active">
+        <section class="summary-grid" aria-label="Resumo dos leads">
+          <article class="summary-item">
+            <span>Total</span>
+            <strong id="totalLeads">0</strong>
+          </article>
+          <article class="summary-item">
+            <span>Em conversa</span>
+            <strong id="activeLeads">0</strong>
+          </article>
+          <article class="summary-item">
+            <span>Fechados</span>
+            <strong id="wonLeads">0</strong>
+          </article>
+        </section>
+
+        <div class="workspace-grid">
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Novo lead</h2>
+              <p>Cadastre lojas interessadas em sacolas de papel.</p>
+            </div>
+
+            <form id="leadForm" class="form-grid">
+              <input type="hidden" id="leadId">
+
+              <label>
+                Nome da loja
+                <input id="storeName" type="text" placeholder="Ex.: Bella Moda" required>
+              </label>
+
+              <label>
+                Segmento
+                <input id="segment" type="text" placeholder="Ex.: moda feminina">
+              </label>
+
+              <label>
+                Cidade
+                <input id="city" type="text" placeholder="Ex.: São Paulo">
+              </label>
+
+              <label>
+                Instagram
+                <input id="instagram" type="text" placeholder="@loja">
+              </label>
+
+              <label>
+                WhatsApp
+                <input id="whatsapp" type="tel" placeholder="(11) 99999-9999">
+              </label>
+
+              <label>
+                Responsável
+                <input id="responsible" type="text" placeholder="Nome da pessoa">
+              </label>
+
+              <label>
+                Status
+                <select id="status">
+                  <option value="novo">Novo</option>
+                  <option value="contatado">Contatado</option>
+                  <option value="respondeu">Respondeu</option>
+                  <option value="orcamento enviado">Orçamento enviado</option>
+                  <option value="reuniao marcada">Reunião marcada</option>
+                  <option value="fechado">Fechado</option>
+                  <option value="perdido">Perdido</option>
+                </select>
+              </label>
+
+              <label>
+                Próxima ação
+                <input id="nextAction" type="text" placeholder="Ex.: enviar catálogo amanhã">
+              </label>
+
+              <label class="span-2">
+                Observações
+                <textarea id="notes" rows="4" placeholder="Preferências, dúvidas, histórico da conversa..."></textarea>
+              </label>
+
+              <div class="form-actions span-2">
+                <button class="ghost-button" id="clearFormButton" type="button">Limpar</button>
+                <button class="primary-button" type="submit">Salvar lead</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading inline-heading">
+              <div>
+                <h2>Pipeline</h2>
+                <p>Acompanhe seus contatos e próximos passos.</p>
+              </div>
+              <label class="search-box">
+                <span>Buscar</span>
+                <input id="searchInput" type="search" placeholder="Loja, cidade ou status">
+              </label>
+            </div>
+            <div id="leadList" class="lead-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="quoteView" class="view">
+        <div class="workspace-grid quote-layout">
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Orçamento de sacolas</h2>
+              <p>Calcule uma estimativa rápida para sacolas de papel personalizadas.</p>
+            </div>
+
+            <form id="quoteForm" class="form-grid">
+              <label>
+                Cliente
+                <input id="quoteClient" type="text" placeholder="Nome da loja">
+              </label>
+
+              <label>
+                Quantidade
+                <input id="quantity" type="number" min="1" value="500">
+              </label>
+
+              <label>
+                Tamanho
+                <select id="bagSize">
+                  <option value="2.40">Pequena - 18 x 22 cm</option>
+                  <option value="3.20" selected>Média - 24 x 31 cm</option>
+                  <option value="4.60">Grande - 32 x 40 cm</option>
+                </select>
+              </label>
+
+              <label>
+                Impressão
+                <select id="printing">
+                  <option value="0.45">1 cor</option>
+                  <option value="0.85" selected>2 cores</option>
+                  <option value="1.35">Colorida</option>
+                </select>
+              </label>
+
+              <label>
+                Acabamento
+                <select id="finish">
+                  <option value="0">Sem acabamento especial</option>
+                  <option value="0.55">Laminação fosca</option>
+                  <option value="0.75">Hot stamping</option>
+                  <option value="1.05">Alça de fita</option>
+                </select>
+              </label>
+
+              <label>
+                Taxa de arte/setup
+                <input id="setupFee" type="number" min="0" value="120">
+              </label>
+            </form>
+          </section>
+
+          <aside class="quote-result">
+            <p class="eyebrow">Estimativa</p>
+            <h2 id="quoteTotal">R$ 0,00</h2>
+            <dl>
+              <div>
+                <dt>Valor unitário</dt>
+                <dd id="unitPrice">R$ 0,00</dd>
+              </div>
+              <div>
+                <dt>Produção</dt>
+                <dd id="productionPrice">R$ 0,00</dd>
+              </div>
+              <div>
+                <dt>Arte/setup</dt>
+                <dd id="setupPrice">R$ 0,00</dd>
+              </div>
+            </dl>
+            <button class="primary-button full-button" id="copyQuoteButton" type="button">Copiar resumo</button>
+            <p id="copyFeedback" class="feedback" aria-live="polite"></p>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="messageDialog">
+    <form method="dialog" class="message-modal">
+      <div class="panel-heading">
+        <h2>Mensagem comercial</h2>
+        <p>Texto curto, humanizado e pronto para WhatsApp.</p>
+      </div>
+      <textarea id="generatedMessage" rows="7" readonly></textarea>
+      <div class="form-actions">
+        <button class="ghost-button" value="cancel">Fechar</button>
+        <button class="primary-button" id="copyMessageButton" value="default" type="button">Copiar mensagem</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
