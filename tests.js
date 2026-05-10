@@ -158,6 +158,22 @@
     assertClose(calcPrintingCost({ pricePerBag: 1 }, 0), 0);
   });
 
+  test('pricing: calcFinishCost perBag = price × quantity', () => {
+    const finish = { priceMode: 'perBag', price: 0.40 };
+    assertClose(calcFinishCost(finish, { width: 24, height: 31 }, 500), 200.00);
+  });
+
+  test('pricing: calcFinishCost perM2 = price × área m² × quantity', () => {
+    const finish = { priceMode: 'perM2', price: 8.00 };
+    const size = { width: 24, height: 31 };
+    assertClose(calcFinishCost(finish, size, 500), 297.60);
+  });
+
+  test('pricing: calcFinishCost com price 0 = 0', () => {
+    const finish = { priceMode: 'perBag', price: 0 };
+    assertClose(calcFinishCost(finish, { width: 1, height: 1 }, 100), 0);
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();

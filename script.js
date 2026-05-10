@@ -91,6 +91,17 @@ function calcPrintingCost(printingOption, quantity) {
   return printingOption.pricePerBag * quantity;
 }
 
+function calcFinishCost(finish, size, quantity) {
+  if (finish.priceMode === 'perBag') {
+    return finish.price * quantity;
+  }
+  if (finish.priceMode === 'perM2') {
+    const m2 = (size.width * size.height) / 10000;
+    return finish.price * m2 * quantity;
+  }
+  return 0;
+}
+
 // ============================================================
 // === UTILS ===
 // ============================================================
