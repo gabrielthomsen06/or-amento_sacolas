@@ -79,6 +79,31 @@
     localStorage.removeItem('test-key-xyz');
   });
 
+  // === UTILS ===
+  test('utils: createId retorna string única', () => {
+    const a = createId();
+    const b = createId();
+    assertTrue(typeof a === 'string' && a.length > 5);
+    assertTrue(a !== b);
+  });
+
+  test('utils: formatMoney formata em BRL', () => {
+    const result = formatMoney(1234.5);
+    assertTrue(result.includes('1.234,50'));
+    assertTrue(result.includes('R$'));
+  });
+
+  test('utils: formatMoney trata zero e null', () => {
+    assertTrue(formatMoney(0).includes('0,00'));
+    assertTrue(formatMoney(null).includes('0,00'));
+  });
+
+  test('utils: escapeHtml escapa caracteres perigosos', () => {
+    assertEq(escapeHtml('<script>'), '&lt;script&gt;');
+    assertEq(escapeHtml('a & b'), 'a &amp; b');
+    assertEq(escapeHtml(null), '');
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();
