@@ -149,6 +149,15 @@
     assertTrue(threw, 'esperava erro para gramatura inexistente');
   });
 
+  test('pricing: calcPrintingCost = pricePerBag × quantity', () => {
+    const printing = { pricePerBag: 0.85 };
+    assertClose(calcPrintingCost(printing, 500), 425.00);
+  });
+
+  test('pricing: calcPrintingCost com zero quantity = 0', () => {
+    assertClose(calcPrintingCost({ pricePerBag: 1 }, 0), 0);
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();

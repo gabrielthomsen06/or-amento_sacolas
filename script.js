@@ -87,6 +87,10 @@ function calcPaperCost(paper, gsm, size, quantity) {
   return grammage.pricePerSheet * size.sheetsPerBag * quantity;
 }
 
+function calcPrintingCost(printingOption, quantity) {
+  return printingOption.pricePerBag * quantity;
+}
+
 // ============================================================
 // === UTILS ===
 // ============================================================
