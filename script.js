@@ -102,6 +102,23 @@ function calcFinishCost(finish, size, quantity) {
   return 0;
 }
 
+function calcDieCost(die, leadId, quantity) {
+  let cost = 0;
+  let additionalDiesNeeded = 0;
+
+  if (die.ownership === 'new') {
+    cost += die.manufactureCost;
+  }
+
+  const remaining = Math.max(0, die.usefulLife - die.batidasUsed);
+  if (quantity > remaining) {
+    additionalDiesNeeded = Math.ceil((quantity - remaining) / die.usefulLife);
+    cost += additionalDiesNeeded * die.manufactureCost;
+  }
+
+  return { cost, additionalDiesNeeded };
+}
+
 // ============================================================
 // === UTILS ===
 // ============================================================

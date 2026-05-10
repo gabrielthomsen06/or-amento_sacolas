@@ -174,6 +174,47 @@
     assertClose(calcFinishCost(finish, { width: 1, height: 1 }, 100), 0);
   });
 
+  test('pricing: dieCost ownership=company → custo 0', () => {
+    const die = { ownership: 'company', manufactureCost: 800, usefulLife: 10000, batidasUsed: 0 };
+    const r = calcDieCost(die, 'lead-1', 500);
+    assertClose(r.cost, 0);
+    assertEq(r.additionalDiesNeeded, 0);
+  });
+
+  test('pricing: dieCost ownership=client e leadId casa → custo 0', () => {
+    const die = { ownership: 'client', clientLeadId: 'lead-1', manufactureCost: 800, usefulLife: 10000, batidasUsed: 0 };
+    const r = calcDieCost(die, 'lead-1', 500);
+    assertClose(r.cost, 0);
+  });
+
+  test('pricing: dieCost ownership=new → custo total da faca', () => {
+    const die = { ownership: 'new', manufactureCost: 800, usefulLife: 10000, batidasUsed: 0 };
+    const r = calcDieCost(die, 'lead-1', 500);
+    assertClose(r.cost, 800);
+    assertEq(r.additionalDiesNeeded, 0);
+  });
+
+  test('pricing: dieCost vida útil suficiente → sem faca extra', () => {
+    const die = { ownership: 'company', manufactureCost: 800, usefulLife: 10000, batidasUsed: 5000 };
+    const r = calcDieCost(die, 'lead-1', 4000);
+    assertClose(r.cost, 0);
+    assertEq(r.additionalDiesNeeded, 0);
+  });
+
+  test('pricing: dieCost vida útil esgotada → soma faca adicional', () => {
+    const die = { ownership: 'company', manufactureCost: 800, usefulLife: 10000, batidasUsed: 9500 };
+    const r = calcDieCost(die, 'lead-1', 1500);
+    assertClose(r.cost, 800);
+    assertEq(r.additionalDiesNeeded, 1);
+  });
+
+  test('pricing: dieCost faca nova com vida estourada soma a manufatura + extras', () => {
+    const die = { ownership: 'new', manufactureCost: 800, usefulLife: 10000, batidasUsed: 0 };
+    const r = calcDieCost(die, 'lead-1', 15000);
+    assertClose(r.cost, 1600);
+    assertEq(r.additionalDiesNeeded, 1);
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();
