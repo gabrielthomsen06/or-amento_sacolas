@@ -59,6 +59,26 @@
     assertClose(0.1 + 0.2, 0.3);
   });
 
+  // === STORAGE ===
+  test('storage: loadJSON retorna fallback quando chave não existe', () => {
+    localStorage.removeItem('test-key-xyz');
+    assertEq(loadJSON('test-key-xyz', []), []);
+    assertEq(loadJSON('test-key-xyz', { a: 1 }), { a: 1 });
+  });
+
+  test('storage: saveJSON + loadJSON faz round-trip', () => {
+    const data = { id: 'abc', items: [1, 2, 3] };
+    saveJSON('test-key-xyz', data);
+    assertEq(loadJSON('test-key-xyz', null), data);
+    localStorage.removeItem('test-key-xyz');
+  });
+
+  test('storage: loadJSON retorna fallback quando JSON é inválido', () => {
+    localStorage.setItem('test-key-xyz', '{lixo invalido');
+    assertEq(loadJSON('test-key-xyz', 'fb'), 'fb');
+    localStorage.removeItem('test-key-xyz');
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();
