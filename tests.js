@@ -129,6 +129,26 @@
     assertTrue(kraft.grammages[0].pricePerSheet > 0);
   });
 
+  // === PRICING ===
+  test('pricing: calcPaperCost = pricePerSheet × sheetsPerBag × quantity', () => {
+    const paper = { grammages: [{ gsm: 80, pricePerSheet: 0.50 }] };
+    const size = { sheetsPerBag: 1 };
+    assertClose(calcPaperCost(paper, 80, size, 100), 50.00);
+  });
+
+  test('pricing: calcPaperCost respeita sheetsPerBag > 1', () => {
+    const paper = { grammages: [{ gsm: 120, pricePerSheet: 0.80 }] };
+    const size = { sheetsPerBag: 2 };
+    assertClose(calcPaperCost(paper, 120, size, 500), 800.00);
+  });
+
+  test('pricing: calcPaperCost lança quando gramatura não existe', () => {
+    const paper = { grammages: [{ gsm: 80, pricePerSheet: 0.50 }] };
+    let threw = false;
+    try { calcPaperCost(paper, 999, { sheetsPerBag: 1 }, 1); } catch (e) { threw = true; }
+    assertTrue(threw, 'esperava erro para gramatura inexistente');
+  });
+
   // Render no fim do tick
   setTimeout(render, 0);
 })();

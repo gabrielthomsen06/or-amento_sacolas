@@ -77,6 +77,17 @@ function seedIfEmpty() {
 }
 
 // ============================================================
+// === PRICING ===
+// ============================================================
+function calcPaperCost(paper, gsm, size, quantity) {
+  const grammage = paper.grammages.find(g => g.gsm === gsm);
+  if (!grammage) {
+    throw new Error(`Gramatura ${gsm}g não encontrada em ${paper.name}`);
+  }
+  return grammage.pricePerSheet * size.sheetsPerBag * quantity;
+}
+
+// ============================================================
 // === UTILS ===
 // ============================================================
 function createId() {
