@@ -537,3 +537,6 @@ details.breakdown summary { cursor: pointer; padding: 6px 0; color: var(--text-m
   padding: 16px;
   border: 1px solid var(--border);
 }
+
+.subview { display: none; }
+.subview.active { display: block; }
