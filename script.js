@@ -77,6 +77,169 @@ function seedIfEmpty() {
 }
 
 // ============================================================
+// === LEADS ===
+// ============================================================
+// Stubs temporários — substituídos nas tasks 22-23 (REMOVER ao implementar QUOTES)
+function renderQuotes() {}
+function renderQuoteEditor() {}
+function newQuoteForLead(_leadId) {}
+
+const STATUS_LABELS = {
+  novo: 'Novo',
+  contatado: 'Contatado',
+  respondeu: 'Respondeu',
+  'orcamento enviado': 'Orçamento enviado',
+  'reuniao marcada': 'Reunião marcada',
+  fechado: 'Fechado',
+  perdido: 'Perdido'
+};
+const STATUS_PILL_CLASS = {
+  novo: 'pill-novo',
+  contatado: 'pill-contatado',
+  respondeu: 'pill-respondeu',
+  'orcamento enviado': 'pill-orcamento',
+  'reuniao marcada': 'pill-reuniao',
+  fechado: 'pill-fechado',
+  perdido: 'pill-perdido'
+};
+
+let leads = [];
+
+function loadLeads() { leads = loadJSON(STORAGE_KEYS.leads, []); }
+function saveLeads() { saveJSON(STORAGE_KEYS.leads, leads); }
+
+function readLeadForm() {
+  const get = id => document.getElementById(id).value.trim();
+  return {
+    id: get('leadId') || createId(),
+    storeName: get('storeName'),
+    segment: get('segment'),
+    city: get('city'),
+    instagram: get('instagram'),
+    whatsapp: get('whatsapp'),
+    responsible: get('responsible'),
+    status: document.getElementById('status').value,
+    nextAction: get('nextAction'),
+    notes: get('notes'),
+    createdAt: leads.find(l => l.id === get('leadId'))?.createdAt || new Date().toISOString()
+  };
+}
+
+function fillLeadForm(lead) {
+  document.getElementById('leadId').value = lead.id;
+  ['storeName','segment','city','instagram','whatsapp','responsible','nextAction','notes']
+    .forEach(k => { document.getElementById(k).value = lead[k] || ''; });
+  document.getElementById('status').value = lead.status;
+}
+
+function clearLeadForm() {
+  document.getElementById('leadForm').reset();
+  document.getElementById('leadId').value = '';
+  document.getElementById('status').value = 'novo';
+}
+
+function deleteLead(id) {
+  if (!confirm('Excluir este lead? Orçamentos vinculados ficam órfãos (nome preservado).')) return;
+  leads = leads.filter(l => l.id !== id);
+  saveLeads();
+  renderLeads();
+  renderQuotes();
+}
+
+function quoteCountForLead(leadId) {
+  return loadJSON(STORAGE_KEYS.quotes, []).filter(q => q.leadId === leadId).length;
+}
+
+function renderLeads() {
+  const search = (document.getElementById('leadSearch')?.value || '').trim().toLowerCase();
+  const filtered = leads.filter(l => {
+    if (!search) return true;
+    return [l.storeName, l.segment, l.city, l.instagram, l.whatsapp,
+            l.responsible, l.status, l.nextAction, l.notes].join(' ').toLowerCase().includes(search);
+  });
+  const active = ['contatado','respondeu','orcamento enviado','reuniao marcada'];
+  document.getElementById('totalLeads').textContent = leads.length;
+  document.getElementById('activeLeads').textContent = leads.filter(l => active.includes(l.status)).length;
+  document.getElementById('wonLeads').textContent = leads.filter(l => l.status === 'fechado').length;
+
+  const host = document.getElementById('leadList');
+  if (!filtered.length) {
+    host.innerHTML = `<div class="empty-state"><h3>Nenhum lead por aqui</h3><p>Cadastre um lead no formulário ao lado.</p></div>`;
+    return;
+  }
+  host.innerHTML = filtered.map(l => `
+    <article class="lead-card">
+      <div class="card-header">
+        <div>
+          <h3>${escapeHtml(l.storeName)}</h3>
+          <span class="lead-quote-count">${quoteCountForLead(l.id)} orçamento(s)</span>
+        </div>
+        <span class="pill ${STATUS_PILL_CLASS[l.status] || ''}">${escapeHtml(STATUS_LABELS[l.status] || l.status)}</span>
+      </div>
+      <div class="card-meta">
+        <span><strong>Segmento:</strong> ${escapeHtml(l.segment || '—')}</span>
+        <span><strong>Cidade:</strong> ${escapeHtml(l.city || '—')}</span>
+        <span><strong>Instagram:</strong> ${escapeHtml(l.instagram || '—')}</span>
+        <span><strong>WhatsApp:</strong> ${escapeHtml(l.whatsapp || '—')}</span>
+        <span><strong>Responsável:</strong> ${escapeHtml(l.responsible || '—')}</span>
+        <span><strong>Próxima ação:</strong> ${escapeHtml(l.nextAction || '—')}</span>
+      </div>
+      ${l.notes ? `<p class="muted" style="margin-top:8px">${escapeHtml(l.notes)}</p>` : ''}
+      <div class="lead-actions">
+        <button class="btn btn-ghost" data-lead-action="message" data-id="${l.id}" type="button">Mensagem</button>
+        <button class="btn btn-ghost" data-lead-action="newQuote" data-id="${l.id}" type="button">+ Orçamento</button>
+        <button class="btn btn-ghost" data-lead-action="edit" data-id="${l.id}" type="button">Editar</button>
+        <button class="btn btn-danger btn-sm" data-lead-action="delete" data-id="${l.id}" type="button">Excluir</button>
+      </div>
+    </article>
+  `).join('');
+}
+
+function openLeadMessage(lead) {
+  const name = lead.responsible || 'tudo bem';
+  const segment = lead.segment ? ` para sua loja de ${lead.segment}` : ' para sua loja';
+  const city = lead.city ? ` em ${lead.city}` : '';
+  const next = lead.nextAction ? ` Posso ${lead.nextAction.toLowerCase()}?` : ' Posso te enviar algumas opções e valores?';
+  document.getElementById('generatedMessage').value =
+    `Olá, ${name}! Aqui é o Dyego, da Gráfica Fênix. Vi que a ${lead.storeName} pode usar sacolas de papel personalizadas${segment}${city}. Elas ajudam a valorizar a entrega e deixar a marca mais presente no dia a dia dos clientes.${next}`;
+  document.getElementById('messageDialog').showModal();
+}
+
+function bindLeads() {
+  loadLeads();
+  document.getElementById('leadForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const lead = readLeadForm();
+    const idx = leads.findIndex(l => l.id === lead.id);
+    if (idx >= 0) leads[idx] = lead; else leads.unshift(lead);
+    saveLeads();
+    clearLeadForm();
+    renderLeads();
+    renderQuoteEditor();
+  });
+  document.getElementById('clearLeadForm').addEventListener('click', clearLeadForm);
+  document.getElementById('leadSearch').addEventListener('input', renderLeads);
+  document.getElementById('leadList').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-lead-action]');
+    if (!btn) return;
+    const lead = leads.find(l => l.id === btn.dataset.id);
+    if (!lead) return;
+    const action = btn.dataset.leadAction;
+    if (action === 'edit') { fillLeadForm(lead); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (action === 'message') openLeadMessage(lead);
+    if (action === 'delete') deleteLead(lead.id);
+    if (action === 'newQuote') {
+      switchView('quotesView');
+      newQuoteForLead(lead.id);
+    }
+  });
+  document.getElementById('copyMessageBtn').addEventListener('click', async () => {
+    await copyText(document.getElementById('generatedMessage').value);
+    showToast('Mensagem copiada');
+  });
+}
+
+// ============================================================
 // === PRICING ===
 // ============================================================
 function calcPaperCost(paper, gsm, size, quantity) {
@@ -274,5 +437,6 @@ function showToast(message) {
 document.addEventListener('DOMContentLoaded', () => {
   seedIfEmpty();
   bindNavigation();
-  // demais binds entram conforme tasks 16-27
+  bindLeads();
+  renderLeads();
 });
