@@ -862,6 +862,7 @@ function renderQuoteEditor() {
       <div class="form-actions span-2">
         <button class="btn btn-danger" type="button" id="qDelete">Excluir</button>
         <span style="flex:1"></span>
+        <button class="btn btn-secondary" type="button" id="qPreview">Preview</button>
         <button class="btn btn-secondary" type="button" id="qCopy">Copiar resumo</button>
         <button class="btn btn-secondary" type="button" id="qToggleStatus">${quote.status === 'sent' ? 'Voltar para rascunho' : 'Marcar como enviado'}</button>
         <button class="btn btn-primary" type="button" id="qSave">Salvar rascunho</button>
@@ -902,6 +903,7 @@ function bindQuoteEditor() {
     renderQuotes();
     renderQuoteEditor();
   });
+  document.getElementById('qPreview').addEventListener('click', openQuotePreview);
   document.getElementById('qCopy').addEventListener('click', copyCurrentQuote);
   document.getElementById('qToggleStatus').addEventListener('click', toggleCurrentQuoteStatus);
 }
@@ -1055,6 +1057,73 @@ async function copyCurrentQuote() {
       renderLeads();
     }
   }
+}
+
+function openQuotePreview() {
+  const quote = readQuoteFromForm(true);
+  if (!quote) return;
+  const recomputed = calculateQuote(quote, catalog);
+  quote.items = recomputed.items;
+  quote.grandTotal = recomputed.grandTotal;
+  saveQuotes();
+
+  const item = quote.items[0];
+  const b = item.breakdown;
+  const paper = catalog.papers.find(p => p.id === item.paperId);
+  const size = catalog.sizes.find(s => s.id === item.sizeId);
+  const printing = catalog.printingOptions.find(po => po.id === item.printingOptionId);
+  const finishes = item.finishIds.map(fid => catalog.finishes.find(f => f.id === fid)?.name).filter(Boolean);
+
+  document.getElementById('quotePreviewBody').innerHTML = `
+    <div class="panel-heading">
+      <p class="eyebrow">Gráfica Fênix</p>
+      <h2>Orçamento</h2>
+      <p class="muted">${escapeHtml(quote.client || '—')} · ${new Date(quote.createdAt).toLocaleDateString('pt-BR')}</p>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:0.92rem;margin:14px 0">
+      <thead>
+        <tr style="text-align:left;border-bottom:1px solid var(--border)">
+          <th style="padding:8px 0">Produto</th>
+          <th>Qtd</th>
+          <th style="text-align:right">Unit.</th>
+          <th style="text-align:right">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding:8px 0">
+            Sacola ${escapeHtml(size?.name || '')} em ${escapeHtml(paper?.name || '')} ${item.gsm}g<br>
+            <span class="muted" style="font-size:0.82rem">
+              ${escapeHtml(printing?.name || '')}${finishes.length ? ' · ' + escapeHtml(finishes.join(', ')) : ''}
+            </span>
+          </td>
+          <td>${item.quantity}</td>
+          <td style="text-align:right" class="tabular-nums">${formatMoney(b.sellPriceUnit)}</td>
+          <td style="text-align:right" class="tabular-nums">${formatMoney(b.sellPriceTotal)}</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr style="border-top:1px solid var(--border);font-weight:700">
+          <td colspan="3" style="padding-top:10px;text-align:right">Total</td>
+          <td style="padding-top:10px;text-align:right" class="tabular-nums">${formatMoney(quote.grandTotal)}</td>
+        </tr>
+      </tfoot>
+    </table>
+    <p class="muted" style="font-size:0.85rem">Validade: 7 dias a partir da data acima.</p>
+    <div class="form-actions">
+      <button class="btn btn-secondary" type="button" id="previewClose">Fechar</button>
+      <button class="btn btn-secondary" type="button" id="previewPrint">Imprimir</button>
+      <button class="btn btn-primary" type="button" id="previewCopy">Copiar texto</button>
+    </div>
+  `;
+  const dialog = document.getElementById('quotePreviewDialog');
+  dialog.showModal();
+  document.getElementById('previewClose').addEventListener('click', () => dialog.close());
+  document.getElementById('previewPrint').addEventListener('click', () => window.print());
+  document.getElementById('previewCopy').addEventListener('click', async () => {
+    await copyText(buildQuoteSummary(quote));
+    showToast('Resumo copiado');
+  });
 }
 
 function bindQuotes() {
