@@ -936,7 +936,42 @@ function readQuoteFromForm(persist) {
 }
 
 // Stubs preenchidos na Task 24-25
-function recalcQuote() {}
+function recalcQuote() {
+  const quote = readQuoteFromForm(false);
+  if (!quote) return;
+  const result = calculateQuote(quote, catalog);
+  quote.grandTotal = result.grandTotal;
+
+  const item = result.items[0];
+  const b = item.breakdown;
+
+  document.getElementById('quoteGrandTotal').textContent = formatMoney(b.sellPriceTotal);
+  document.getElementById('quoteUnitDisplay').textContent =
+    `${item.quantity} × ${formatMoney(b.sellPriceUnit)} = ${formatMoney(b.sellPriceTotal)}`;
+
+  document.getElementById('quoteBreakdown').innerHTML = `
+    <div class="breakdown-row"><span>Papel</span><span>${formatMoney(b.paper)}</span></div>
+    <div class="breakdown-row"><span>Impressão</span><span>${formatMoney(b.printing)}</span></div>
+    <div class="breakdown-row"><span>Acabamentos</span><span>${formatMoney(b.finishes)}</span></div>
+    <div class="breakdown-row"><span>Faca rateada</span><span>${formatMoney(b.dieAmortized)}</span></div>
+    <div class="breakdown-row"><span>Setup/arte</span><span>${formatMoney(b.setup)}</span></div>
+    <div class="breakdown-row total"><span>Custo total</span><span>${formatMoney(b.costTotal + b.setup)}</span></div>
+    <div class="breakdown-row"><span>Margem (${b.marginPct}%)</span><span>${formatMoney(b.sellPriceTotal - b.costTotal - b.setup)}</span></div>
+    <div class="breakdown-row total"><span>Venda total</span><span>${formatMoney(b.sellPriceTotal)}</span></div>
+  `;
+
+  const alerts = [];
+  if (b.error) alerts.push(`<div class="inline-alert danger">${b.error}</div>`);
+  if (b.additionalDiesNeeded > 0) {
+    alerts.push(`<div class="inline-alert">Vida útil insuficiente — pedido consome ${b.additionalDiesNeeded} faca(s) extra (custo já incluso).</div>`);
+  }
+  const costPerBag = (b.costTotal + b.setup) / item.quantity;
+  if (b.sellPriceUnit < costPerBag) {
+    alerts.push(`<div class="inline-alert danger">Preço unitário abaixo do custo (${formatMoney(b.sellPriceUnit)} vs ${formatMoney(costPerBag)}).</div>`);
+  }
+  if (item.quantity <= 0) alerts.push(`<div class="inline-alert danger">Quantidade inválida.</div>`);
+  document.getElementById('quoteAlerts').innerHTML = alerts.join('');
+}
 function copyCurrentQuote() {}
 function toggleCurrentQuoteStatus() {}
 
