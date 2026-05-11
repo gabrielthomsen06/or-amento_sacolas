@@ -972,8 +972,90 @@ function recalcQuote() {
   if (item.quantity <= 0) alerts.push(`<div class="inline-alert danger">Quantidade inválida.</div>`);
   document.getElementById('quoteAlerts').innerHTML = alerts.join('');
 }
-function copyCurrentQuote() {}
-function toggleCurrentQuoteStatus() {}
+function toggleCurrentQuoteStatus() {
+  const quote = readQuoteFromForm(true);
+  if (!quote) return;
+  if (quote.status === 'draft') {
+    quote.status = 'sent';
+    applyQuoteSentSideEffects(quote, +1);
+    showToast('Orçamento marcado como enviado');
+  } else {
+    quote.status = 'draft';
+    applyQuoteSentSideEffects(quote, -1);
+    showToast('Voltou para rascunho');
+  }
+  const recomputed = calculateQuote(quote, catalog);
+  quote.items = recomputed.items;
+  quote.grandTotal = recomputed.grandTotal;
+  saveQuotes();
+  renderQuotes();
+  renderQuoteEditor();
+  renderDies();
+  renderLeads();
+}
+
+function applyQuoteSentSideEffects(quote, sign) {
+  for (const item of quote.items) {
+    if (!item.dieId) continue;
+    const die = catalog.dies.find(d => d.id === item.dieId);
+    if (!die) continue;
+    die.batidasUsed = Math.max(0, die.batidasUsed + sign * item.quantity);
+  }
+  saveCatalogKey('dies');
+
+  if (sign > 0 && quote.leadId) {
+    const lead = leads.find(l => l.id === quote.leadId);
+    if (lead && ['novo', 'contatado', 'respondeu'].includes(lead.status)) {
+      lead.status = 'orcamento enviado';
+      saveLeads();
+    }
+  }
+}
+
+function buildQuoteSummary(quote) {
+  const item = quote.items[0];
+  const b = item.breakdown || {};
+  const paper = catalog.papers.find(p => p.id === item.paperId);
+  const size = catalog.sizes.find(s => s.id === item.sizeId);
+  const printing = catalog.printingOptions.find(po => po.id === item.printingOptionId);
+  const finishes = item.finishIds.map(fid => catalog.finishes.find(f => f.id === fid)?.name).filter(Boolean);
+  const cliente = quote.client || 'cliente';
+  return [
+    `*Orçamento Gráfica Fênix*`,
+    `Cliente: ${cliente}`,
+    `Data: ${new Date(quote.createdAt).toLocaleDateString('pt-BR')}`,
+    ``,
+    `Produto: Sacola ${size?.name || ''} em ${paper?.name || ''} ${item.gsm}g`,
+    `Impressão: ${printing?.name || ''}`,
+    finishes.length ? `Acabamentos: ${finishes.join(', ')}` : null,
+    ``,
+    `Quantidade: ${item.quantity} sacolas`,
+    `Valor unitário: ${formatMoney(b.sellPriceUnit || 0)}`,
+    `Total: ${formatMoney(b.sellPriceTotal || quote.grandTotal)}`,
+    ``,
+    `Validade: 7 dias.`
+  ].filter(Boolean).join('\n');
+}
+
+async function copyCurrentQuote() {
+  const quote = readQuoteFromForm(true);
+  if (!quote) return;
+  const recomputed = calculateQuote(quote, catalog);
+  quote.items = recomputed.items;
+  quote.grandTotal = recomputed.grandTotal;
+  saveQuotes();
+  await copyText(buildQuoteSummary(quote));
+  showToast('Resumo copiado');
+
+  if (quote.leadId) {
+    const lead = leads.find(l => l.id === quote.leadId);
+    if (lead && ['novo', 'contatado', 'respondeu'].includes(lead.status)) {
+      lead.status = 'orcamento enviado';
+      saveLeads();
+      renderLeads();
+    }
+  }
+}
 
 function bindQuotes() {
   loadQuotes();
