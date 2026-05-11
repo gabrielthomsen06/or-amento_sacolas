@@ -937,7 +937,6 @@ function readQuoteFromForm(persist) {
   return quote;
 }
 
-// Stubs preenchidos na Task 24-25
 function recalcQuote() {
   const quote = readQuoteFromForm(false);
   if (!quote) return;
@@ -1332,6 +1331,7 @@ function showToast(message) {
 // === BOOTSTRAP ===
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
+  if (!document.getElementById('leadForm')) return;
   seedIfEmpty();
   loadCatalog();
   bindNavigation();
