@@ -501,6 +501,62 @@ function bindFinishes() {
   });
 }
 
+// --- Impressão ---
+function renderPrintingOptions() {
+  const host = document.getElementById('printingHost');
+  host.innerHTML = `
+    <section class="inline-form">
+      <h3 style="margin-bottom:12px">Adicionar opção</h3>
+      <form id="printingForm" class="form-grid">
+        <div class="field"><label>Nome</label><input id="printingName" required placeholder="2 cores"></div>
+        <div class="field"><label>Preço por sacola (R$)</label><input id="printingPrice" type="number" step="0.01" min="0" required></div>
+        <div class="form-actions span-2"><button class="btn btn-primary" type="submit">Adicionar</button></div>
+      </form>
+    </section>
+    <div class="catalog-list">
+      ${catalog.printingOptions.length === 0
+        ? `<div class="empty-state"><h3>Sem opções cadastradas</h3></div>`
+        : catalog.printingOptions.map(p => `
+          <article class="catalog-row" data-id="${p.id}">
+            <div>
+              <strong>${escapeHtml(p.name)}</strong>
+              <div class="muted" style="font-size:0.85rem;margin-top:4px">${formatMoney(p.pricePerBag)} / sacola</div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-danger btn-sm" data-printing-action="delete" data-id="${p.id}" type="button">Excluir</button>
+            </div>
+          </article>
+        `).join('')}
+    </div>
+  `;
+}
+
+function bindPrintingOptions() {
+  const host = document.getElementById('printingHost');
+  host.addEventListener('submit', e => {
+    if (e.target.id !== 'printingForm') return;
+    e.preventDefault();
+    catalog.printingOptions.push({
+      id: createId(),
+      name: document.getElementById('printingName').value.trim(),
+      pricePerBag: Number(document.getElementById('printingPrice').value) || 0
+    });
+    saveCatalogKey('printingOptions');
+    renderPrintingOptions();
+  });
+  host.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-printing-action="delete"]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const usage = countQuoteUsage('printingOptionId', id);
+    if (usage > 0 && !confirm(`${usage} orçamento(s) usam esta opção. Continuar?`)) return;
+    catalog.printingOptions = catalog.printingOptions.filter(p => p.id !== id);
+    saveCatalogKey('printingOptions');
+    renderPrintingOptions();
+    renderQuoteEditor();
+  });
+}
+
 // ============================================================
 // === PRICING ===
 // ============================================================
@@ -701,7 +757,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadCatalog();
   bindNavigation();
   bindLeads();
-  bindPapers(); bindSizes(); bindFinishes();
+  bindPapers(); bindSizes(); bindFinishes(); bindPrintingOptions();
   renderLeads();
-  renderPapers(); renderSizes(); renderFinishes();
+  renderPapers(); renderSizes(); renderFinishes(); renderPrintingOptions();
 });
