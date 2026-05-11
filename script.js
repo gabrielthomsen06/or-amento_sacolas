@@ -190,6 +190,28 @@ function calculateQuote(quote, catalog) {
 }
 
 // ============================================================
+// === UI / NAVIGATION ===
+// ============================================================
+function switchView(viewId) {
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === viewId));
+}
+
+function switchSubtab(subtabId) {
+  document.querySelectorAll('.subtab').forEach(b => b.classList.toggle('active', b.dataset.subtab === subtabId));
+  document.querySelectorAll('.subview').forEach(v => v.classList.toggle('active', v.id === subtabId));
+}
+
+function bindNavigation() {
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+  document.querySelectorAll('.subtab').forEach(btn => {
+    btn.addEventListener('click', () => switchSubtab(btn.dataset.subtab));
+  });
+}
+
+// ============================================================
 // === UTILS ===
 // ============================================================
 function createId() {
@@ -245,3 +267,12 @@ function showToast(message) {
   host.appendChild(t);
   setTimeout(() => t.remove(), 3000);
 }
+
+// ============================================================
+// === BOOTSTRAP ===
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  seedIfEmpty();
+  bindNavigation();
+  // demais binds entram conforme tasks 16-27
+});
