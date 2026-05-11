@@ -557,6 +557,122 @@ function bindPrintingOptions() {
   });
 }
 
+// --- Facas ---
+function dieProgressClass(die) {
+  const pct = die.usefulLife > 0 ? (die.batidasUsed / die.usefulLife) : 0;
+  if (pct > 0.85) return 'danger';
+  if (pct > 0.70) return 'warning';
+  return '';
+}
+function dieOwnershipPill(die) {
+  if (die.ownership === 'company') return '<span class="pill pill-company">Gráfica</span>';
+  if (die.ownership === 'new') return '<span class="pill pill-new">Nova</span>';
+  if (die.ownership === 'client') {
+    const lead = leads.find(l => l.id === die.clientLeadId);
+    return `<span class="pill pill-client">Cliente: ${escapeHtml(lead?.storeName || '—')}</span>`;
+  }
+  return '';
+}
+
+function renderDies() {
+  const host = document.getElementById('diesHost');
+  const sizesOptions = catalog.sizes.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+  const leadsOptions = leads.map(l => `<option value="${l.id}">${escapeHtml(l.storeName)}</option>`).join('');
+  host.innerHTML = `
+    <section class="inline-form">
+      <h3 style="margin-bottom:12px">Adicionar faca</h3>
+      <form id="dieForm" class="form-grid">
+        <div class="field span-2"><label>Nome</label><input id="dieName" required placeholder="Faca sacola média Bella Moda"></div>
+        <div class="field"><label>Tamanho de sacola</label>
+          <select id="dieSize" required>
+            <option value="">Selecione…</option>
+            ${sizesOptions}
+          </select>
+        </div>
+        <div class="field"><label>Custo de fabricação (R$)</label><input id="dieCost" type="number" step="0.01" min="0" required></div>
+        <div class="field"><label>Vida útil (batidas)</label><input id="dieLife" type="number" min="1" required value="10000"></div>
+        <div class="field"><label>Batidas já usadas</label><input id="dieUsed" type="number" min="0" value="0"></div>
+        <div class="field"><label>Ownership</label>
+          <select id="dieOwnership">
+            <option value="company">Gráfica</option>
+            <option value="client">Cliente (existente)</option>
+            <option value="new">Nova (cliente paga agora)</option>
+          </select>
+        </div>
+        <div class="field span-2" id="dieClientField" hidden><label>Cliente</label>
+          <select id="dieClient"><option value="">Selecione…</option>${leadsOptions}</select>
+        </div>
+        <div class="form-actions span-2"><button class="btn btn-primary" type="submit">Adicionar</button></div>
+      </form>
+    </section>
+    <div class="catalog-list">
+      ${catalog.dies.length === 0
+        ? `<div class="empty-state"><h3>Sem facas cadastradas</h3><p>Cadastre conforme novos pedidos exigirem.</p></div>`
+        : catalog.dies.map(d => {
+          const size = catalog.sizes.find(s => s.id === d.sizeId);
+          const pct = d.usefulLife ? Math.min(100, (d.batidasUsed / d.usefulLife) * 100) : 0;
+          return `
+          <article class="catalog-row" data-id="${d.id}">
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong>${escapeHtml(d.name)}</strong>
+                ${dieOwnershipPill(d)}
+              </div>
+              <div class="muted" style="font-size:0.85rem;margin-top:4px">
+                ${escapeHtml(size?.name || '—')} · ${formatMoney(d.manufactureCost)} · ${d.batidasUsed.toLocaleString('pt-BR')} / ${d.usefulLife.toLocaleString('pt-BR')} batidas (${Math.round(pct)}%)
+              </div>
+              <div class="progress ${dieProgressClass(d)}"><div class="progress-fill" style="width:${pct}%"></div></div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-danger btn-sm" data-die-action="delete" data-id="${d.id}" type="button">Excluir</button>
+            </div>
+          </article>`;
+        }).join('')}
+    </div>
+  `;
+  document.getElementById('dieOwnership').addEventListener('change', e => {
+    document.getElementById('dieClientField').hidden = e.target.value !== 'client';
+  });
+}
+
+function bindDies() {
+  const host = document.getElementById('diesHost');
+  host.addEventListener('submit', e => {
+    if (e.target.id !== 'dieForm') return;
+    e.preventDefault();
+    const ownership = document.getElementById('dieOwnership').value;
+    const clientLeadId = ownership === 'client' ? document.getElementById('dieClient').value || null : null;
+    if (ownership === 'client' && !clientLeadId) {
+      showToast('Selecione o cliente da faca');
+      return;
+    }
+    catalog.dies.push({
+      id: createId(),
+      name: document.getElementById('dieName').value.trim(),
+      sizeId: document.getElementById('dieSize').value,
+      manufactureCost: Number(document.getElementById('dieCost').value) || 0,
+      usefulLife: Number(document.getElementById('dieLife').value) || 10000,
+      batidasUsed: Number(document.getElementById('dieUsed').value) || 0,
+      ownership,
+      clientLeadId
+    });
+    saveCatalogKey('dies');
+    renderDies();
+    renderQuoteEditor();
+  });
+  host.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-die-action="delete"]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const usage = countQuoteUsage('dieId', id);
+    if (usage > 0 && !confirm(`${usage} orçamento(s) usam esta faca. Continuar?`)) return;
+    catalog.dies = catalog.dies.filter(d => d.id !== id);
+    saveCatalogKey('dies');
+    renderDies();
+    renderQuoteEditor();
+  });
+}
+
 // ============================================================
 // === PRICING ===
 // ============================================================
@@ -757,7 +873,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadCatalog();
   bindNavigation();
   bindLeads();
-  bindPapers(); bindSizes(); bindFinishes(); bindPrintingOptions();
+  bindPapers(); bindSizes(); bindFinishes(); bindPrintingOptions(); bindDies();
   renderLeads();
-  renderPapers(); renderSizes(); renderFinishes(); renderPrintingOptions();
+  renderPapers(); renderSizes(); renderFinishes(); renderPrintingOptions(); renderDies();
 });
