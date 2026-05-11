@@ -436,6 +436,71 @@ function bindSizes() {
   });
 }
 
+// --- Acabamentos ---
+function renderFinishes() {
+  const host = document.getElementById('finishesHost');
+  host.innerHTML = `
+    <section class="inline-form">
+      <h3 style="margin-bottom:12px">Adicionar acabamento</h3>
+      <form id="finishForm" class="form-grid">
+        <div class="field span-2"><label>Nome</label><input id="finishName" required placeholder="Laminação fosca"></div>
+        <div class="field"><label>Modo de cobrança</label>
+          <select id="finishMode">
+            <option value="perBag">Por sacola</option>
+            <option value="perM2">Por m²</option>
+          </select>
+        </div>
+        <div class="field"><label>Preço (R$)</label><input id="finishPrice" type="number" step="0.01" min="0" required></div>
+        <div class="form-actions span-2"><button class="btn btn-primary" type="submit">Adicionar</button></div>
+      </form>
+    </section>
+    <div class="catalog-list">
+      ${catalog.finishes.length === 0
+        ? `<div class="empty-state"><h3>Sem acabamentos cadastrados</h3></div>`
+        : catalog.finishes.map(f => `
+          <article class="catalog-row" data-id="${f.id}">
+            <div>
+              <strong>${escapeHtml(f.name)}</strong>
+              <div class="muted" style="font-size:0.85rem;margin-top:4px">
+                ${formatMoney(f.price)} ${f.priceMode === 'perM2' ? '/ m²' : '/ sacola'}
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-danger btn-sm" data-finish-action="delete" data-id="${f.id}" type="button">Excluir</button>
+            </div>
+          </article>
+        `).join('')}
+    </div>
+  `;
+}
+
+function bindFinishes() {
+  const host = document.getElementById('finishesHost');
+  host.addEventListener('submit', e => {
+    if (e.target.id !== 'finishForm') return;
+    e.preventDefault();
+    catalog.finishes.push({
+      id: createId(),
+      name: document.getElementById('finishName').value.trim(),
+      priceMode: document.getElementById('finishMode').value,
+      price: Number(document.getElementById('finishPrice').value) || 0
+    });
+    saveCatalogKey('finishes');
+    renderFinishes();
+  });
+  host.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-finish-action="delete"]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const usage = countQuoteUsage('finishId', id);
+    if (usage > 0 && !confirm(`${usage} orçamento(s) usam este acabamento. Continuar?`)) return;
+    catalog.finishes = catalog.finishes.filter(f => f.id !== id);
+    saveCatalogKey('finishes');
+    renderFinishes();
+    renderQuoteEditor();
+  });
+}
+
 // ============================================================
 // === PRICING ===
 // ============================================================
@@ -636,7 +701,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadCatalog();
   bindNavigation();
   bindLeads();
-  bindPapers(); bindSizes();
+  bindPapers(); bindSizes(); bindFinishes();
   renderLeads();
-  renderPapers(); renderSizes();
+  renderPapers(); renderSizes(); renderFinishes();
 });
