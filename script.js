@@ -240,6 +240,139 @@ function bindLeads() {
 }
 
 // ============================================================
+// === CATALOG ===
+// ============================================================
+let catalog = {
+  papers: [],
+  sizes: [],
+  finishes: [],
+  printingOptions: [],
+  dies: []
+};
+
+function loadCatalog() {
+  catalog = {
+    papers: loadJSON(STORAGE_KEYS.papers, []),
+    sizes: loadJSON(STORAGE_KEYS.sizes, []),
+    finishes: loadJSON(STORAGE_KEYS.finishes, []),
+    printingOptions: loadJSON(STORAGE_KEYS.printingOptions, []),
+    dies: loadJSON(STORAGE_KEYS.dies, [])
+  };
+}
+
+function saveCatalogKey(key) {
+  saveJSON(STORAGE_KEYS[key], catalog[key]);
+}
+
+function countQuoteUsage(field, id) {
+  const quotes = loadJSON(STORAGE_KEYS.quotes, []);
+  return quotes.filter(q => q.items.some(item => {
+    if (field === 'finishId') return (item.finishIds || []).includes(id);
+    return item[field] === id;
+  })).length;
+}
+
+// --- Papéis ---
+function renderPapers() {
+  const host = document.getElementById('papersHost');
+  host.innerHTML = `
+    <section class="inline-form">
+      <h3 style="margin-bottom:12px">Adicionar papel</h3>
+      <form id="paperForm" class="form-grid">
+        <div class="field span-2"><label>Nome</label><input id="paperName" required placeholder="Ex.: Kraft"></div>
+        <div class="field"><label>Gramatura (g/m²)</label><input id="paperGsm" type="number" min="1" placeholder="80"></div>
+        <div class="field"><label>Preço por folha (R$)</label><input id="paperPrice" type="number" step="0.01" min="0" placeholder="0.45"></div>
+        <div class="form-actions span-2">
+          <button class="btn btn-primary" type="submit">Adicionar</button>
+        </div>
+      </form>
+    </section>
+    <div class="catalog-list">
+      ${catalog.papers.length === 0
+        ? `<div class="empty-state"><h3>Sem papéis cadastrados</h3><p>Adicione no formulário acima.</p></div>`
+        : catalog.papers.map(p => `
+          <article class="catalog-row" data-id="${p.id}">
+            <div>
+              <strong>${escapeHtml(p.name)}</strong>
+              <div class="grammage-list">
+                ${p.grammages.map(g => `
+                  <span class="grammage-chip">
+                    ${g.gsm}g · ${formatMoney(g.pricePerSheet)}
+                    <button data-paper-action="removeGsm" data-id="${p.id}" data-gsm="${g.gsm}" type="button" aria-label="remover">×</button>
+                  </span>
+                `).join('')}
+              </div>
+              <form class="add-gsm-form" data-paper-id="${p.id}" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+                <input type="number" min="1" placeholder="gsm" required style="max-width:100px;height:32px">
+                <input type="number" step="0.01" min="0" placeholder="R$/folha" required style="max-width:120px;height:32px">
+                <button class="btn btn-ghost btn-sm" type="submit">+ Gramatura</button>
+              </form>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-danger btn-sm" data-paper-action="delete" data-id="${p.id}" type="button">Excluir</button>
+            </div>
+          </article>
+        `).join('')}
+    </div>
+  `;
+}
+
+function bindPapers() {
+  const host = document.getElementById('papersHost');
+  host.addEventListener('submit', e => {
+    if (e.target.id === 'paperForm') {
+      e.preventDefault();
+      const name = document.getElementById('paperName').value.trim();
+      const gsm = Number(document.getElementById('paperGsm').value);
+      const price = Number(document.getElementById('paperPrice').value);
+      if (!name) return;
+      const grammages = (gsm && price >= 0) ? [{ gsm, pricePerSheet: price }] : [];
+      catalog.papers.push({ id: createId(), name, grammages });
+      saveCatalogKey('papers');
+      renderPapers();
+    }
+    if (e.target.classList.contains('add-gsm-form')) {
+      e.preventDefault();
+      const paperId = e.target.dataset.paperId;
+      const [gsmInput, priceInput] = e.target.querySelectorAll('input');
+      const gsm = Number(gsmInput.value);
+      const price = Number(priceInput.value);
+      const paper = catalog.papers.find(p => p.id === paperId);
+      if (paper && gsm > 0) {
+        paper.grammages = paper.grammages.filter(g => g.gsm !== gsm);
+        paper.grammages.push({ gsm, pricePerSheet: price });
+        paper.grammages.sort((a, b) => a.gsm - b.gsm);
+        saveCatalogKey('papers');
+        renderPapers();
+      }
+    }
+  });
+  host.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-paper-action]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const action = btn.dataset.paperAction;
+    if (action === 'delete') {
+      const usage = countQuoteUsage('paperId', id);
+      if (usage > 0 && !confirm(`${usage} orçamento(s) usam este papel. Continuar? (Snapshots históricos preservados.)`)) return;
+      catalog.papers = catalog.papers.filter(p => p.id !== id);
+      saveCatalogKey('papers');
+      renderPapers();
+      renderQuoteEditor();
+    }
+    if (action === 'removeGsm') {
+      const gsm = Number(btn.dataset.gsm);
+      const paper = catalog.papers.find(p => p.id === id);
+      if (paper) {
+        paper.grammages = paper.grammages.filter(g => g.gsm !== gsm);
+        saveCatalogKey('papers');
+        renderPapers();
+      }
+    }
+  });
+}
+
+// ============================================================
 // === PRICING ===
 // ============================================================
 function calcPaperCost(paper, gsm, size, quantity) {
@@ -436,7 +569,10 @@ function showToast(message) {
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
   seedIfEmpty();
+  loadCatalog();
   bindNavigation();
   bindLeads();
+  bindPapers();
   renderLeads();
+  renderPapers();
 });
