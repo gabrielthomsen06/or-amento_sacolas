@@ -79,9 +79,6 @@ function seedIfEmpty() {
 // ============================================================
 // === LEADS ===
 // ============================================================
-// Stubs temporários — substituídos nas tasks 22-23 (REMOVER ao implementar QUOTES)
-function renderQuoteEditor() {}
-
 const STATUS_LABELS = {
   novo: 'Novo',
   contatado: 'Contatado',
@@ -745,6 +742,203 @@ function selectQuote(id) {
   renderQuoteEditor();
   document.getElementById('quoteSidePanel').hidden = !id;
 }
+
+function renderQuoteEditor() {
+  const host = document.getElementById('quoteEditor');
+  if (!host) return;
+
+  const catalogReady = catalog.papers.length && catalog.sizes.length
+    && catalog.printingOptions.length;
+  if (!catalogReady) {
+    host.innerHTML = `<div class="empty-state">
+      <h3>Cadastre seu catálogo primeiro</h3>
+      <p>Antes de orçar, registre pelo menos 1 papel, 1 tamanho e 1 opção de impressão.</p>
+      <button class="btn btn-primary" type="button" onclick="switchView('catalogView')">Ir para Catálogo</button>
+    </div>`;
+    document.getElementById('quoteSidePanel').hidden = true;
+    return;
+  }
+
+  const quote = quotes.find(q => q.id === currentQuoteId);
+  if (!quote) {
+    host.innerHTML = `<div class="empty-state">
+      <h3>Selecione ou crie um orçamento</h3>
+      <p>Use a lista ao lado ou clique em "+ Novo orçamento".</p>
+    </div>`;
+    document.getElementById('quoteSidePanel').hidden = true;
+    return;
+  }
+  document.getElementById('quoteSidePanel').hidden = false;
+
+  const item = quote.items[0];
+  const paper = catalog.papers.find(p => p.id === item.paperId);
+
+  const leadOptions = leads.map(l =>
+    `<option value="${l.id}" ${l.id === quote.leadId ? 'selected' : ''}>${escapeHtml(l.storeName)}</option>`
+  ).join('');
+
+  const paperOptions = catalog.papers.map(p =>
+    `<option value="${p.id}" ${p.id === item.paperId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+  ).join('');
+
+  const gsmOptions = (paper?.grammages || []).map(g =>
+    `<option value="${g.gsm}" ${g.gsm === item.gsm ? 'selected' : ''}>${g.gsm}g — ${formatMoney(g.pricePerSheet)}/folha</option>`
+  ).join('');
+
+  const sizeOptions = catalog.sizes.map(s =>
+    `<option value="${s.id}" ${s.id === item.sizeId ? 'selected' : ''}>${escapeHtml(s.name)} (${s.width}×${s.height})</option>`
+  ).join('');
+
+  const compatibleDies = catalog.dies.filter(d =>
+    d.sizeId === item.sizeId &&
+    !(d.ownership === 'client' && d.clientLeadId !== quote.leadId)
+  );
+  const dieOptions = compatibleDies.map(d =>
+    `<option value="${d.id}" ${d.id === item.dieId ? 'selected' : ''}>${escapeHtml(d.name)} (${d.ownership})</option>`
+  ).join('');
+
+  const printingOptions = catalog.printingOptions.map(po =>
+    `<option value="${po.id}" ${po.id === item.printingOptionId ? 'selected' : ''}>${escapeHtml(po.name)}</option>`
+  ).join('');
+
+  const finishCheckboxes = catalog.finishes.map(f => `
+    <label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:0.9rem">
+      <input type="checkbox" data-finish-id="${f.id}" ${item.finishIds.includes(f.id) ? 'checked' : ''}>
+      ${escapeHtml(f.name)} <span class="muted">(${formatMoney(f.price)} ${f.priceMode === 'perM2' ? '/m²' : '/sacola'})</span>
+    </label>
+  `).join('');
+
+  host.innerHTML = `
+    <div class="panel-heading">
+      <h2>Editor</h2>
+      <p class="muted" style="font-size:0.88rem">Criado em ${new Date(quote.createdAt).toLocaleString('pt-BR')}</p>
+    </div>
+
+    <form id="quoteEditorForm" class="form-grid">
+      <div class="field span-2">
+        <label>Lead vinculado</label>
+        <select id="qLead">
+          <option value="">— Avulso (digitar nome) —</option>
+          ${leadOptions}
+        </select>
+      </div>
+      <div class="field span-2" id="qClientWrap" ${quote.leadId ? 'hidden' : ''}>
+        <label>Nome do cliente</label>
+        <input id="qClient" type="text" value="${escapeHtml(quote.client)}" placeholder="Loja/empresa">
+      </div>
+
+      <div class="field"><label>Papel</label><select id="qPaper">${paperOptions}</select></div>
+      <div class="field"><label>Gramatura</label><select id="qGsm">${gsmOptions}</select></div>
+
+      <div class="field"><label>Tamanho</label><select id="qSize">${sizeOptions}</select></div>
+      <div class="field"><label>Faca</label>
+        <select id="qDie">
+          <option value="">— Sem faca selecionada —</option>
+          ${dieOptions}
+        </select>
+      </div>
+
+      <div class="field"><label>Impressão</label><select id="qPrinting">${printingOptions}</select></div>
+      <div class="field"><label>Quantidade</label><input id="qQty" type="number" min="1" value="${item.quantity}"></div>
+
+      <div class="field span-2">
+        <label>Acabamentos</label>
+        ${finishCheckboxes || '<span class="muted">Sem acabamentos cadastrados</span>'}
+      </div>
+
+      <div class="field"><label>Margem (%)</label><input id="qMargin" type="number" min="-100" step="1" value="${quote.marginPct}"></div>
+      <div class="field"><label>Setup/arte (R$)</label><input id="qSetup" type="number" min="0" step="1" value="${quote.setupFee}"></div>
+
+      <div class="field"><label>Ajuste manual</label>
+        <select id="qAdjType">
+          <option value="none" ${quote.manualAdjustment.type === 'none' ? 'selected' : ''}>Nenhum</option>
+          <option value="round" ${quote.manualAdjustment.type === 'round' ? 'selected' : ''}>Arredondar para múltiplo de</option>
+          <option value="absolute" ${quote.manualAdjustment.type === 'absolute' ? 'selected' : ''}>Substituir por valor</option>
+          <option value="percent" ${quote.manualAdjustment.type === 'percent' ? 'selected' : ''}>+/- percentual</option>
+        </select>
+      </div>
+      <div class="field"><label>Valor do ajuste</label><input id="qAdjValue" type="number" step="0.01" value="${quote.manualAdjustment.value}"></div>
+
+      <div class="form-actions span-2">
+        <button class="btn btn-danger" type="button" id="qDelete">Excluir</button>
+        <span style="flex:1"></span>
+        <button class="btn btn-secondary" type="button" id="qCopy">Copiar resumo</button>
+        <button class="btn btn-secondary" type="button" id="qToggleStatus">${quote.status === 'sent' ? 'Voltar para rascunho' : 'Marcar como enviado'}</button>
+        <button class="btn btn-primary" type="button" id="qSave">Salvar rascunho</button>
+      </div>
+    </form>
+  `;
+
+  bindQuoteEditor();
+  recalcQuote();
+}
+
+function bindQuoteEditor() {
+  const form = document.getElementById('quoteEditorForm');
+  if (!form) return;
+  form.addEventListener('input', recalcQuote);
+  form.addEventListener('change', e => {
+    const target = e.target;
+    if (target.id === 'qPaper' || target.id === 'qSize' || target.id === 'qLead') {
+      readQuoteFromForm(true);
+      renderQuoteEditor();
+      return;
+    }
+    recalcQuote();
+  });
+
+  document.getElementById('qSave').addEventListener('click', () => {
+    readQuoteFromForm(true);
+    saveQuotes();
+    renderQuotes();
+    renderLeads();
+    showToast('Rascunho salvo');
+  });
+  document.getElementById('qDelete').addEventListener('click', () => {
+    if (!confirm('Excluir este orçamento?')) return;
+    quotes = quotes.filter(q => q.id !== currentQuoteId);
+    currentQuoteId = null;
+    saveQuotes();
+    renderQuotes();
+    renderQuoteEditor();
+  });
+  document.getElementById('qCopy').addEventListener('click', copyCurrentQuote);
+  document.getElementById('qToggleStatus').addEventListener('click', toggleCurrentQuoteStatus);
+}
+
+function readQuoteFromForm(persist) {
+  const quote = quotes.find(q => q.id === currentQuoteId);
+  if (!quote) return null;
+  const leadId = document.getElementById('qLead').value || null;
+  const clientWrap = document.getElementById('qClientWrap');
+  if (clientWrap) clientWrap.hidden = !!leadId;
+  const client = leadId
+    ? (leads.find(l => l.id === leadId)?.storeName || '')
+    : (document.getElementById('qClient')?.value.trim() || '');
+  quote.leadId = leadId;
+  quote.client = client;
+  const item = quote.items[0];
+  item.paperId = document.getElementById('qPaper').value;
+  item.gsm = Number(document.getElementById('qGsm').value);
+  item.sizeId = document.getElementById('qSize').value;
+  item.dieId = document.getElementById('qDie').value || null;
+  item.printingOptionId = document.getElementById('qPrinting').value;
+  item.quantity = Math.max(1, Number(document.getElementById('qQty').value) || 1);
+  item.finishIds = Array.from(document.querySelectorAll('[data-finish-id]:checked')).map(el => el.dataset.finishId);
+  quote.marginPct = Number(document.getElementById('qMargin').value) || 0;
+  quote.setupFee = Number(document.getElementById('qSetup').value) || 0;
+  quote.manualAdjustment = {
+    type: document.getElementById('qAdjType').value,
+    value: Number(document.getElementById('qAdjValue').value) || 0
+  };
+  if (persist) saveQuotes();
+  return quote;
+}
+
+// Stubs preenchidos na Task 24-25
+function recalcQuote() {}
+function copyCurrentQuote() {}
+function toggleCurrentQuoteStatus() {}
 
 function bindQuotes() {
   loadQuotes();
