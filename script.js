@@ -372,6 +372,70 @@ function bindPapers() {
   });
 }
 
+// --- Tamanhos ---
+function renderSizes() {
+  const host = document.getElementById('sizesHost');
+  host.innerHTML = `
+    <section class="inline-form">
+      <h3 style="margin-bottom:12px">Adicionar tamanho</h3>
+      <form id="sizeForm" class="form-grid">
+        <div class="field span-2"><label>Nome</label><input id="sizeName" required placeholder="Média 24×31"></div>
+        <div class="field"><label>Largura (cm)</label><input id="sizeW" type="number" min="1" required></div>
+        <div class="field"><label>Altura (cm)</label><input id="sizeH" type="number" min="1" required></div>
+        <div class="field"><label>Sanfona (cm)</label><input id="sizeG" type="number" min="0" value="0"></div>
+        <div class="field"><label>Folhas por sacola</label><input id="sizeSheets" type="number" min="1" value="1"></div>
+        <div class="form-actions span-2"><button class="btn btn-primary" type="submit">Adicionar</button></div>
+      </form>
+    </section>
+    <div class="catalog-list">
+      ${catalog.sizes.length === 0
+        ? `<div class="empty-state"><h3>Sem tamanhos cadastrados</h3></div>`
+        : catalog.sizes.map(s => `
+          <article class="catalog-row" data-id="${s.id}">
+            <div>
+              <strong>${escapeHtml(s.name)}</strong>
+              <div class="muted" style="font-size:0.85rem;margin-top:4px">
+                ${s.width}×${s.height} cm · sanfona ${s.gusset}cm · ${s.sheetsPerBag} folha(s)/sacola
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-danger btn-sm" data-size-action="delete" data-id="${s.id}" type="button">Excluir</button>
+            </div>
+          </article>
+        `).join('')}
+    </div>
+  `;
+}
+
+function bindSizes() {
+  const host = document.getElementById('sizesHost');
+  host.addEventListener('submit', e => {
+    if (e.target.id !== 'sizeForm') return;
+    e.preventDefault();
+    catalog.sizes.push({
+      id: createId(),
+      name: document.getElementById('sizeName').value.trim(),
+      width: Number(document.getElementById('sizeW').value),
+      height: Number(document.getElementById('sizeH').value),
+      gusset: Number(document.getElementById('sizeG').value) || 0,
+      sheetsPerBag: Number(document.getElementById('sizeSheets').value) || 1
+    });
+    saveCatalogKey('sizes');
+    renderSizes();
+  });
+  host.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-size-action="delete"]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const usage = countQuoteUsage('sizeId', id);
+    if (usage > 0 && !confirm(`${usage} orçamento(s) usam este tamanho. Continuar?`)) return;
+    catalog.sizes = catalog.sizes.filter(s => s.id !== id);
+    saveCatalogKey('sizes');
+    renderSizes();
+    renderQuoteEditor();
+  });
+}
+
 // ============================================================
 // === PRICING ===
 // ============================================================
@@ -572,7 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadCatalog();
   bindNavigation();
   bindLeads();
-  bindPapers();
+  bindPapers(); bindSizes();
   renderLeads();
-  renderPapers();
+  renderPapers(); renderSizes();
 });
