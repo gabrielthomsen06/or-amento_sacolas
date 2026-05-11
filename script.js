@@ -80,9 +80,7 @@ function seedIfEmpty() {
 // === LEADS ===
 // ============================================================
 // Stubs temporários — substituídos nas tasks 22-23 (REMOVER ao implementar QUOTES)
-function renderQuotes() {}
 function renderQuoteEditor() {}
-function newQuoteForLead(_leadId) {}
 
 const STATUS_LABELS = {
   novo: 'Novo',
@@ -674,6 +672,91 @@ function bindDies() {
 }
 
 // ============================================================
+// === QUOTES ===
+// ============================================================
+let quotes = [];
+let currentQuoteId = null;
+
+function loadQuotes() { quotes = loadJSON(STORAGE_KEYS.quotes, []); }
+function saveQuotes() { saveJSON(STORAGE_KEYS.quotes, quotes); }
+
+function emptyQuote(leadId = null) {
+  return {
+    id: createId(),
+    createdAt: new Date().toISOString(),
+    leadId,
+    client: leadId ? (leads.find(l => l.id === leadId)?.storeName || '') : '',
+    items: [{
+      paperId: catalog.papers[0]?.id || null,
+      gsm: catalog.papers[0]?.grammages[0]?.gsm || 80,
+      sizeId: catalog.sizes[0]?.id || null,
+      dieId: null,
+      printingOptionId: catalog.printingOptions[0]?.id || null,
+      finishIds: [],
+      quantity: 500
+    }],
+    setupFee: 120,
+    marginPct: 60,
+    manualAdjustment: { type: 'none', value: 0 },
+    grandTotal: 0,
+    status: 'draft'
+  };
+}
+
+function renderQuotes() {
+  const host = document.getElementById('quoteList');
+  if (!host) return;
+  const search = (document.getElementById('quoteSearch')?.value || '').trim().toLowerCase();
+  const filtered = quotes.filter(q => {
+    if (!search) return true;
+    return [q.client, q.status].join(' ').toLowerCase().includes(search);
+  });
+  if (!filtered.length) {
+    host.innerHTML = `<div class="empty-state"><h3>Nenhum orçamento</h3><p>Crie um novo no botão acima.</p></div>`;
+    return;
+  }
+  host.innerHTML = filtered.map(q => `
+    <article class="quote-list-card ${q.id === currentQuoteId ? 'selected' : ''}" data-id="${q.id}">
+      <div class="row">
+        <strong>${escapeHtml(q.client || 'Sem cliente')}</strong>
+        <span class="pill ${q.status === 'sent' ? 'pill-sent' : 'pill-draft'}">${q.status === 'sent' ? 'Enviado' : 'Rascunho'}</span>
+      </div>
+      <div class="row muted" style="font-size:0.82rem">
+        <span>${new Date(q.createdAt).toLocaleDateString('pt-BR')}</span>
+        <span class="total">${formatMoney(q.grandTotal)}</span>
+      </div>
+    </article>
+  `).join('');
+}
+
+function newQuoteForLead(leadId) {
+  const q = emptyQuote(leadId);
+  quotes.unshift(q);
+  saveQuotes();
+  currentQuoteId = q.id;
+  renderQuotes();
+  renderQuoteEditor();
+  document.getElementById('quoteSidePanel').hidden = false;
+}
+
+function selectQuote(id) {
+  currentQuoteId = id;
+  renderQuotes();
+  renderQuoteEditor();
+  document.getElementById('quoteSidePanel').hidden = !id;
+}
+
+function bindQuotes() {
+  loadQuotes();
+  document.getElementById('newQuoteBtn').addEventListener('click', () => newQuoteForLead(null));
+  document.getElementById('quoteSearch').addEventListener('input', renderQuotes);
+  document.getElementById('quoteList').addEventListener('click', e => {
+    const card = e.target.closest('.quote-list-card');
+    if (card) selectQuote(card.dataset.id);
+  });
+}
+
+// ============================================================
 // === PRICING ===
 // ============================================================
 function calcPaperCost(paper, gsm, size, quantity) {
@@ -874,6 +957,8 @@ document.addEventListener('DOMContentLoaded', () => {
   bindNavigation();
   bindLeads();
   bindPapers(); bindSizes(); bindFinishes(); bindPrintingOptions(); bindDies();
+  bindQuotes();
   renderLeads();
   renderPapers(); renderSizes(); renderFinishes(); renderPrintingOptions(); renderDies();
+  renderQuotes();
 });
