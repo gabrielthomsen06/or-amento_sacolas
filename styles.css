@@ -540,3 +540,11 @@ details.breakdown summary { cursor: pointer; padding: 6px 0; color: var(--text-m
 
 .subview { display: none; }
 .subview.active { display: block; }
+
+@media print {
+  .sidebar, .nav-item, .form-actions, .btn { display: none !important; }
+  .app-shell { display: block; }
+  .main { padding: 0; }
+  dialog { border: none; max-width: 100%; }
+  dialog::backdrop { display: none; }
+}

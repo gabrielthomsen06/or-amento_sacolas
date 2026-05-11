@@ -1341,4 +1341,5 @@ document.addEventListener('DOMContentLoaded', () => {
   renderLeads();
   renderPapers(); renderSizes(); renderFinishes(); renderPrintingOptions(); renderDies();
   renderQuotes();
+  renderQuoteEditor();
 });
